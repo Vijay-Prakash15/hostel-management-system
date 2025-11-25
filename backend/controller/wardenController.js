@@ -1,20 +1,20 @@
-const express = require("express");
-const cors = require("cors");
-const app = express();
 const db = require("../db");
 
-app.use(cors());
-app.use(express.json());
-
-exports.getWardenByid = async(req, res)=> {
-    try {
-        const {warden_id} = req.params;
-        const warden = await db.pool.query(
-          "select * from warden where warden_id = $1",
-          [warden_id]
-        );
-        res.json(warden.rows)
-      } catch (err) {
-        console.log(err.message);
-      }
+exports.getWardenByid = async (req, res) => {
+  try {
+    const { warden_id } = req.params;
+    const warden = await db.pool.query(
+      "SELECT * FROM warden WHERE warden_id = $1",
+      [warden_id]
+    );
+    
+    if (warden.rows.length === 0) {
+      return res.status(404).json({ error: "Warden not found" });
+    }
+    
+    res.json(warden.rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
 };

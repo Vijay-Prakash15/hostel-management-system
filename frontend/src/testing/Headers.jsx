@@ -1,4 +1,4 @@
 export const GetAuthHeader = () => {
-   return { "content-Type": "application/json" , "Authorization" : localStorage.getItem("jwtToken") } 
+   return { "Content-Type": "application/json" , "Authorization" : localStorage.getItem("jwtToken") } 
 }      
 

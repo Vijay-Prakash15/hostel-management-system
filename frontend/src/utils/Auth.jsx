@@ -16,16 +16,27 @@
 
 // export const useAuth = () => useContext(AuthContext);
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 export const useAuth = () => {
   const [authToken, setAuthToken] = useState(localStorage.getItem("jwtToken"));
 
-  const headers = {
-    "Content-Type": "application/json",
-    "Authorization": authToken
+  // Update token from localStorage whenever it changes
+  useEffect(() => {
+    const token = localStorage.getItem("jwtToken");
+    setAuthToken(token);
+  }, []);
+
+  // Get token directly from localStorage to ensure it's always current
+  const getToken = () => {
+    return localStorage.getItem("jwtToken");
   };
 
-  return { authToken, headers };
+  const headers = {
+    "Content-Type": "application/json",
+    "Authorization": getToken() || authToken
+  };
+
+  return { authToken: getToken() || authToken, headers };
 };
 

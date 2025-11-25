@@ -1,19 +1,20 @@
-const express = require("express");
-const cors = require("cors");
-const app = express();
 const db = require("../db");
-app.use(cors());
-app.use(express.json());
 
-exports.getStudentByid = async(req, res)=> {
-    try {
-        const {student_id} = req.params;
-        const student = await db.pool.query(
-          "select * from student where student_id = $1",
-          [student_id]
-        );
-        res.json(student.rows)
-      } catch (err) {
-        console.log(err.message);
-      }
+exports.getStudentByid = async (req, res) => {
+  try {
+    const { student_id } = req.params;
+    const student = await db.pool.query(
+      "SELECT * FROM student WHERE student_id = $1",
+      [student_id]
+    );
+    
+    if (student.rows.length === 0) {
+      return res.status(404).json({ error: "Student not found" });
+    }
+    
+    res.json(student.rows[0]);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
 };

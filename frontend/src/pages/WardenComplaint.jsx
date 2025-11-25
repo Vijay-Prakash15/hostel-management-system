@@ -1,40 +1,39 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../utils/Auth";
+import { motion, AnimatePresence } from "framer-motion";
 
 const formatTimestamp = (timestamp) => {
   const date = new Date(timestamp);
-  const options = {
+  return date.toLocaleString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "numeric",
-    second: "numeric",
-  };
-  return new Intl.DateTimeFormat("en-US", options).format(date);
+  });
 };
-const formatTimestamp1 = (timestamp) => {
+
+const formatDate = (timestamp) => {
   const date = new Date(timestamp);
-  const options = {
+  return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
-  };
-  return new Intl.DateTimeFormat("en-US", options).format(date);
+  });
 };
 
 const WardenComplaints = () => {
   const { headers } = useAuth();
   const [complaints, setComplaints] = useState([]);
 
-  const getComplaints = async (e) => {
+  const getComplaints = async () => {
     try {
       const response = await fetch("http://localhost:3000/complaints", {
         method: "GET",
-        headers: headers,
+        headers,
       });
-      const jsonData = await response.json();
 
+      const jsonData = await response.json();
       setComplaints(jsonData);
     } catch (err) {
       console.error(err.message);
@@ -44,12 +43,26 @@ const WardenComplaints = () => {
   const handleApproval = async (id) => {
     try {
       const response = await fetch(`http://localhost:3000/complaints/${id}`, {
-        method: "POST",
-        headers: headers,
+        method: "PUT",
+        headers,
       });
 
-      console.log(response);
-      window.location = "/";
+      if (response.ok) getComplaints();
+    } catch (err) {
+      console.error(err.message);
+    }
+  };
+
+  const deleteComplaint = async (id) => {
+    try {
+      const response = await fetch(`http://localhost:3000/complaints/${id}`, {
+        method: "DELETE",
+        headers,
+      });
+
+      if (response.ok) {
+        setComplaints(complaints.filter((c) => c.id !== id));
+      }
     } catch (err) {
       console.error(err.message);
     }
@@ -59,82 +72,68 @@ const WardenComplaints = () => {
     getComplaints();
   }, []);
 
-  const deleteComplaint = async (id) => {
-    try {
-      const response = await fetch(`http://localhost:3000/complaints/${id}`, {
-        method: "DELETE",
-        headers: headers,
-      });
-
-      if (response.ok) {
-        setComplaints(complaints.filter((complaint) => complaint.id !== id));
-      } else {
-        console.error("Failed to delete complaint");
-      }
-    } catch (error) {
-      console.error("Error deleting complaint:", error);
-    }
-  };
-
   return (
-    <>
-      <div className="bg-gray-100 p-4 sm:p-8 md:p-10 h-screen">
-        <h1 className="text-2xl font-bold mt-20 mb-8">Complaints</h1>
-        {complaints.length === 0 ? (
-          <p className="ml-4 mt-2 text-gray-600 text-xl">
-            No complaints registered yet.
-          </p>
-        ) : (
-          <div className="container mx-auto grid gap-8 md:grid-cols-3 sm:grid-cols-1">
-            {complaints.map((complaint) => (
-              <div
-                key={complaint.complaint_id}
-                className="relative flex h-full flex-col rounded-md border border-gray-200 bg-white p-2.5 hover:border-gray-400 sm:rounded-lg sm:p-5"
-              >
-                <div className="text-lg mb-2 font-semibold text-gray-900 hover:text-black sm:mb-1.5 sm:text-2xl">
-                  {complaint.name} (Room No.{complaint.room})
-                </div>
-                <p className="text-sm">
-                  Created on {formatTimestamp1(complaint.created_at)}
-                </p>
-                <p className="mb-4 text-sm">
-                  {complaint.assigned_at
-                    ? `Completed on ${formatTimestamp(complaint.assigned_at)}`
-                    : null}
-                </p>
-                <div className="text-md leading-normal text-gray-400 sm:block">
-                  {complaint.description}
-                </div>
-                <div className="flex">
-                  <button
-                    className={`group flex w-1/3 mt-3 cursor-pointer items-center justify-center rounded-md px-4 py-2 text-white transition text-sm ${
-                      complaint.is_completed ? "bg-green-500" : "bg-red-600"
-                    }`}
-                    onClick={() => handleApproval(complaint.id)}
-                  >
-                    <span className="group flex w-full items-center justify-center rounded py-1 text-center font-bold">
-                      {complaint.is_completed ? "Completed" : "Not Completed"}
-                    </span>
-                  </button>
+    <div className="min-h-screen bg-gray-950 text-gray-100 p-6 pt-24">
+      <h1 className="text-3xl font-semibold mb-10 bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+        All Complaints
+      </h1>
 
-                  <button
-                    className="group flex w-1/3 mt-3 ml-3 cursor-pointer items-center justify-center rounded-md px-4 py-2 text-white transition text-sm bg-red-600"
-                    onClick={() => deleteComplaint(complaint.id)}
+      {complaints.length === 0 ? (
+        <p className="text-gray-400 text-lg">No complaints found.</p>
+      ) : (
+        <div className="grid md:grid-cols-3 sm:grid-cols-1 gap-8">
+          <AnimatePresence>
+            {complaints.map((c) => (
+              <motion.div
+                key={c.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ scale: 1.02 }}
+                className="bg-gray-900/60 backdrop-blur-xl p-6 rounded-xl border border-white/10 shadow-xl flex flex-col"
+              >
+                <h3 className="text-xl font-semibold text-gray-100 mb-1">
+                  {c.name} <span className="text-gray-400 text-sm">(Room {c.room})</span>
+                </h3>
+                
+                <p className="text-gray-400 text-sm mb-1">
+                  Created on {formatDate(c.created_at)}
+                </p>
+
+                {c.assigned_at && (
+                  <p className="text-gray-400 text-sm mb-3">
+                    Completed on {formatTimestamp(c.assigned_at)}
+                  </p>
+                )}
+
+                <p className="text-gray-300 mb-4 line-clamp-4">{c.description}</p>
+
+                <div className="flex gap-3 mt-auto">
+                  <motion.button
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => handleApproval(c.id)}
+                    className={`flex-1 py-2 rounded-lg font-bold text-sm shadow-md transition ${
+                      c.is_completed ? "bg-green-600" : "bg-red-600"
+                    }`}
                   >
-                    <a
-                      className="group flex w-full items-center justify-center rounded py-1 text-center font-bold"
-                      href="/"
-                    >
-                      Delete
-                    </a>
-                  </button>
+                    {c.is_completed ? "Completed" : "Mark Complete"}
+                  </motion.button>
+
+                  <motion.button
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => deleteComplaint(c.id)}
+                    className="flex-1 py-2 rounded-lg font-bold text-sm shadow-md bg-red-700"
+                  >
+                    Delete
+                  </motion.button>
                 </div>
-              </div>
+              </motion.div>
             ))}
-          </div>
-        )}
-      </div>
-    </>
+          </AnimatePresence>
+        </div>
+      )}
+    </div>
   );
 };
 

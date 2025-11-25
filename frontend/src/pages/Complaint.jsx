@@ -1,31 +1,34 @@
+// Dark themed & animated Complaint + ComplaintForm component
+// Uses Tailwind + Framer Motion
+
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../utils/Auth";
+import { motion, AnimatePresence } from "framer-motion";
 
 const formatTimestamp = (timestamp) => {
   const date = new Date(timestamp);
-  const options = {
+  return date.toLocaleString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
     hour: "numeric",
     minute: "numeric",
-    second: "numeric",
-  };
-  return new Intl.DateTimeFormat("en-US", options).format(date);
+  });
 };
 
-const formatTimestamp1 = (timestamp) => {
+const formatDate = (timestamp) => {
   const date = new Date(timestamp);
-  const options = {
+  return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
-  };
-  return new Intl.DateTimeFormat("en-US", options).format(date);
+  });
 };
 
+/* ----------------------------- Complaint Form ----------------------------- */
+
 const ComplaintForm = () => {
-  const { authToken, headers } = useAuth();
+  const { headers } = useAuth();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [room, setRoom] = useState("");
@@ -33,246 +36,154 @@ const ComplaintForm = () => {
   const onSubmitForm = async (e) => {
     e.preventDefault();
 
-    if (!name || name.trim() === "") {
-      alert("Please enter a valid name.");
-      return;
-    }
-    if (!room || room.trim() === "") {
-      alert("Please enter Room No.");
-      return;
-    }
-    if (!description || description.trim() === "") {
-      alert("Please enter a valid complaint.");
-      return;
-    }
+    if (!name.trim()) return alert("Enter name");
+    if (!room.trim()) return alert("Enter room");
+    if (!description.trim()) return alert("Enter complaint");
 
     try {
-      const body = { name, description, room };
       const response = await fetch("http://localhost:3000/complaints", {
         method: "POST",
-        headers: headers,
-        body: JSON.stringify(body),
+        headers,
+        body: JSON.stringify({ name, description, room }),
       });
-      window.location = "/";
+
+      if (response.ok) {
+        window.location.reload();
+      } else {
+        const data = await response.json();
+        alert(data.error || "Error submitting");
+      }
     } catch (err) {
-      console.error(err.message);
+      console.error(err);
     }
   };
 
   return (
-    <>
-      <section class="bg-gray-100 py-12 text-gray-800 sm:py-24 h-full">
-        <div class="bg-gray-100 mx-auto flex max-w-md flex-col rounded-lg lg:max-w-screen-xl lg:flex-row">
-          <div class="max-w-2xl px-4 lg:pr-24">
-            <p class="mb-2 text-blue-600">Hostel Grievance Redressal</p>
-            <h3 class="mb-5 text-3xl font-semibold">Submit Your Grievance</h3>
-            <p class="mb-16 text-md text-gray-600">
-              Hostel Grievance Redressal ensures a swift and confidential
-              resolution of student concerns. We guarantee a quick response to
-              submitted complaints, fostering a secure and comfortable living
-              environment for all hostel residents.
-            </p>
-            <div class="mb-5 flex font-medium">
-              <div class="mr-4">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  class="h-7 w-7 text-blue-500"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M7.5 7.5h-.75A2.25 2.25 0 004.5 9.75v7.5a2.25 2.25 0 002.25 2.25h7.5a2.25 2.25 0 002.25-2.25v-7.5a2.25 2.25 0 00-2.25-2.25h-.75m-6 3.75l3 3m0 0l3-3m-3 3V1.5m6 9h.75a2.25 2.25 0 012.25 2.25v7.5a2.25 2.25 0 01-2.25 2.25h-7.5a2.25 2.25 0 01-2.25-2.25v-.75"
-                  />
-                </svg>
-              </div>
-              <div class="">
-                <p class="mb-2">Swift Grievance Resolution</p>
-                <span class="font-normal text-gray-600">
-                  Swift grievance resolution prioritizes timely and effective
-                  solutions, ensuring students' concerns are promptly addressed
-                  and resolved.
-                </span>
-              </div>
-            </div>
-            <div class="mb-5 flex font-medium">
-              <div class="mr-4">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  class="h-7 w-7 text-blue-500"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
-                  />
-                </svg>
-              </div>
-              <div class="">
-                <p class="mb-2">Confidentiality Assured</p>
-                <span class="font-normal text-gray-600">
-                  Your grievances are handled with utmost confidentiality,
-                  ensuring privacy and trust throughout the hostel grievance
-                  redressal process .
-                </span>
-              </div>
-            </div>
-            <div class="mb-5 flex font-medium">
-              <div class="mr-4">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke-width="1.5"
-                  stroke="currentColor"
-                  class="h-7 w-7 text-blue-500"
-                >
-                  <path
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"
-                  />
-                </svg>
-              </div>
-              <div class="">
-                <p class="mb-2">Easy Communication</p>
-                <span class="font-normal text-gray-600">
-                  Effortless communication is facilitated, providing a smooth
-                  and accessible channel for expressing and resolving grievances
-                  within the hostel community.
-                </span>
-              </div>
-            </div>
-          </div>
-          <div class="border border-gray-100 shadow-gray-500/20 mt-8 mb-8 max-w-md bg-white shadow-sm sm:rounded-lg sm:shadow-lg lg:mt-0">
-            <div class="relative border-b border-gray-300 p-4 py-8 sm:px-8">
-              <h3 class="mb-1 inline-block text-3xl font-medium">
-                <span class="mr-4">Submit Complaint</span>
-                <span class="inline-block rounded-md bg-blue-100 px-2 py-1 text-sm text-blue-700 sm:inline">
-                  Quick Response
-                </span>
-              </h3>
-              <p class="text-gray-600">
-                Contact us for hostel grievance redressal
-              </p>
-            </div>
-            <div class="p-4 sm:p-8">
-              <input
-                id="name"
-                type="text"
-                class="mt-1 w-full resize-y overflow-auto rounded-lg border border-gray-300 px-4 py-2 shadow-sm focus:border-blue-500 focus:outline-none hover:border-blue-500"
-                placeholder="Enter Complaint name"
-                onChange={(e) => setName(e.target.value)}
-              />
-              <input
-                id="email"
-                type="text"
-                class="peer mt-8 w-full resize-y overflow-auto rounded-lg border border-gray-300 px-4 py-2 shadow-sm focus:border-blue-500 focus:outline-none hover:border-blue-500"
-                placeholder="Enter your Room No."
-                onChange={(e) => setRoom(e.target.value)}
-              />
-              <label class="mt-5 mb-2 inline-block max-w-full">
-                Tell us about your grievance
-              </label>
-              <textarea
-                id="about"
-                class="mb-8 w-full resize-y overflow-auto rounded-lg border border-gray-300 px-4 py-2 shadow-sm focus:border-blue-500 focus:outline-none hover:border-blue-500"
-                onChange={(e) => setDescription(e.target.value)}
-              ></textarea>
-              <button
-                class="w-full rounded-lg border border-blue-700 bg-blue-700 p-3 text-center font-medium text-white outline-none transition focus:ring hover:border-blue-700 hover:bg-blue-600 hover:text-white"
-                onClick={onSubmitForm}
-              >
-                Submit
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="mt-16 max-w-xl mx-auto bg-gray-900/70 backdrop-blur-xl p-8 rounded-2xl border border-white/10 shadow-xl"
+    >
+      <h2 className="text-2xl font-semibold mb-1 bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+        Submit Complaint
+      </h2>
+      <p className="text-gray-400 mb-6">We respond quickly</p>
+
+      <div className="flex flex-col gap-5">
+        <input
+          type="text"
+          placeholder="Complaint Title"
+          className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-blue-500 outline-none"
+          onChange={(e) => setName(e.target.value)}
+        />
+        <input
+          type="text"
+          placeholder="Room No."
+          className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-blue-500 outline-none"
+          onChange={(e) => setRoom(e.target.value)}
+        />
+        <textarea
+          placeholder="Describe your issue..."
+          className="bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:border-blue-500 outline-none h-32"
+          onChange={(e) => setDescription(e.target.value)}
+        ></textarea>
+
+        <motion.button
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={onSubmitForm}
+          className="w-full bg-gradient-to-r from-blue-600 to-cyan-500 py-2.5 rounded-lg font-semibold text-white shadow-lg"
+        >
+          Submit
+        </motion.button>
+      </div>
+    </motion.div>
   );
 };
+
+/* ------------------------------ Main Component ----------------------------- */
 
 const Complaint = () => {
   const { headers } = useAuth();
   const [complaints, setComplaints] = useState([]);
+  const [userType, setUserType] = useState(null);
 
-  const getComplaints = async (e) => {
+  const getUserType = async () => {
     try {
-      const response = await fetch("http://localhost:3000/complaints", {
-        method: "GET",
-        headers: headers,
+      const res = await fetch("http://localhost:3000/userType", {
+        headers,
       });
-      const jsonData = await response.json();
+      if (res.ok) {
+        const data = await res.json();
+        setUserType(data.userType);
+      }
+    } catch {}
+  };
 
-      setComplaints(jsonData);
-    } catch (err) {
-      console.error(err.message);
-    }
+  const getComplaints = async () => {
+    try {
+      const res = await fetch("http://localhost:3000/complaints", { headers });
+      const data = await res.json();
+      setComplaints(data);
+    } catch {}
   };
 
   useEffect(() => {
+    getUserType();
     getComplaints();
   }, []);
 
-  console.log(complaints);
-
   return (
-    <>
-      <div className="bg-gray-100 p-4 sm:p-8 md:p-10 h-screen">
-        <h1 className="text-2xl font-bold mt-20 mb-8">Complaints</h1>
-        {complaints.length === 0 ? (
-          <p className="ml-4 mt-2 text-gray-600 text-xl">
-            No complaints registered yet.
-          </p>
-        ) : (
-          <div className="container mx-auto grid gap-8 md:grid-cols-3 sm:grid-cols-1">
-            {complaints.map((complaint) => (
-              <div
-                key={complaint.complaint_id}
-                className="relative flex h-full flex-col rounded-md border border-gray-200 bg-white p-2.5 hover:border-gray-400 sm:rounded-lg sm:p-5"
+    <div className="min-h-screen bg-gray-950 text-gray-100 p-6 pt-24">
+      <h1 className="text-3xl font-semibold mb-10 bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+        Complaints
+      </h1>
+
+      {complaints.length === 0 ? (
+        <p className="text-gray-400 text-lg">No complaints yet.</p>
+      ) : (
+        <div className="grid md:grid-cols-3 sm:grid-cols-1 gap-8">
+          <AnimatePresence>
+            {complaints.map((c) => (
+              <motion.div
+                key={c.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                whileHover={{ scale: 1.02 }}
+                className="bg-gray-900/60 backdrop-blur-xl p-6 rounded-xl border border-white/10 shadow-xl flex flex-col"
               >
-                <div className="text-lg mb-2 font-semibold text-gray-900 hover:text-black sm:mb-1.5 sm:text-2xl">
-                  {complaint.name}
-                </div>
-                <p className="text-sm">
-                  Created on {formatTimestamp1(complaint.created_at)}
+                <h3 className="text-xl font-semibold text-gray-100">
+                  {c.name}
+                </h3>
+                <p className="text-gray-400 text-sm mb-2">
+                  {formatDate(c.created_at)}
                 </p>
-                <p className="mb-4 text-sm">
-                  {complaint.assigned_at
-                    ? `Completed on ${formatTimestamp(complaint.assigned_at)}`
-                    : null}
-                </p>
-                <div
-                  className="text-md leading-normal text-gray-400 sm:block overflow-hidden"
-                  style={{ maxHeight: "100px" }}
-                >
-                  {complaint.description}
-                </div>
+
+                {c.assigned_at && (
+                  <p className="text-gray-400 text-sm mb-3">
+                    Completed on {formatTimestamp(c.assigned_at)}
+                  </p>
+                )}
+
+                <p className="text-gray-300 mb-4 line-clamp-4">{c.description}</p>
+
                 <button
-                  className={`group flex w-1/3 mt-3 cursor-pointer items-center justify-center rounded-md px-4 py-2 text-white transition text-sm ${
-                    complaint.is_completed ? "bg-green-500" : "bg-red-600"
+                  className={`mt-auto py-2 rounded-lg font-bold text-sm shadow-md ${
+                    c.is_completed
+                      ? "bg-green-600 text-white"
+                      : "bg-red-600 text-white"
                   }`}
                 >
-                  <span className="group flex w-full items-center justify-center rounded py-1 text-center font-bold">
-                    {complaint.is_completed ? "Completed" : "Not Completed"}
-                  </span>
+                  {c.is_completed ? "Completed" : "Not Completed"}
                 </button>
-              </div>
+              </motion.div>
             ))}
-          </div>
-        )}
+          </AnimatePresence>
+        </div>
+      )}
 
-        <ComplaintForm />
-      </div>
-    </>
+      {userType === "student" && <ComplaintForm />}
+    </div>
   );
 };
 

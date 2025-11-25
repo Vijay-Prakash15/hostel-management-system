@@ -1,18 +1,28 @@
-const express = require("express");
-const cors = require("cors");
-const app = express();
 const db = require("../db");
-const { jwtGenerator, jwtDecoder } = require("../utils/jwtToken");
-
-app.use(cors());
-app.use(express.json());
+const { jwtDecoder } = require("../utils/jwtToken");
 
 const decodeUser = async (token) => {
   try {
+    if (!token) {
+      console.error("No token provided");
+      return null;
+    }
+
+    // Decode the JWT token
     const decodedToken = jwtDecoder(token);
-    console.log(decodedToken);
+    if (!decodedToken || !decodedToken.user) {
+      console.error("Invalid token structure");
+      return null;
+    }
 
     const { user_id, type } = decodedToken.user;
+    console.log("Decoded token - user_id:", user_id, "type:", type);
+
+    if (!user_id || !type) {
+      console.error("Missing user_id or type in token");
+      return null;
+    }
+
     let userInfo;
 
     if (type === "student") {
@@ -23,41 +33,80 @@ const decodeUser = async (token) => {
       `;
 
       const result = await db.pool.query(query, [user_id]);
-      console.log(result.rows);
+      console.log("Student query result:", result.rows);
+      
       if (result.rows.length > 0) {
         userInfo = result.rows[0];
+      } else {
+        console.error(`Student record not found for user_id: ${user_id}`);
+        return null;
       }
-    }
-
-    if (type === "warden") {
+    } else if (type === "warden") {
       const query = `
-        SELECT warden_id,  block_id
+        SELECT warden_id, block_id
         FROM warden 
         WHERE warden_id = $1
       `;
 
       const result = await db.pool.query(query, [user_id]);
+      console.log("Warden query result:", result.rows);
 
       if (result.rows.length > 0) {
         userInfo = result.rows[0];
+      } else {
+        console.error(`Warden record not found for user_id: ${user_id}`);
+        return null;
       }
+    } else {
+      console.error(`Invalid user type: ${type}`);
+      return null;
     }
 
     return userInfo;
   } catch (err) {
-    console.error("here111", err.message);
+    console.error("Error decoding user:", err.message);
+    console.error("Error stack:", err.stack);
+    return null;
   }
 };
 
 exports.postComplaints = async (req, res) => {
   try {
     const token = req.headers.authorization;
-    console.log(token);
+    console.log("Received token:", token ? "Token present" : "No token");
+    
+    if (!token) {
+      return res.status(401).json({ error: "Authorization token required" });
+    }
+
     const userInfo = await decodeUser(token);
+    if (!userInfo) {
+      console.error("decodeUser returned null");
+      return res.status(401).json({ error: "Invalid token or user not found. Please ensure you are logged in as a student." });
+    }
+
+    console.log("User info:", userInfo);
+    
+    // Check if user is a student (only students can submit complaints)
+    const decodedToken = jwtDecoder(token);
+    const { type } = decodedToken.user;
+    
+    if (type !== "student") {
+      return res.status(403).json({ error: "Only students can submit complaints" });
+    }
 
     const { student_id, block_id } = userInfo;
 
-    const { name, description, room, is_completed, assigned_at } = req.body;
+    if (!student_id || !block_id) {
+      console.error("Missing student_id or block_id in userInfo");
+      return res.status(400).json({ error: "Student information incomplete. Please contact administrator." });
+    }
+
+    const { name, description, room } = req.body;
+
+    if (!name || !description) {
+      return res.status(400).json({ error: "Name and description are required" });
+    }
 
     const query = `insert into complaint 
             (name, block_id, 
@@ -71,50 +120,60 @@ exports.postComplaints = async (req, res) => {
       block_id,
       student_id,
       description,
-      room,
+      room || null,
       false,
       new Date().toISOString(),
       null,
     ]);
-    res.json(newComplaint.rows[0]);
+    res.status(201).json(newComplaint.rows[0]);
   } catch (err) {
-    console.log(err.message);
+    console.error(err.message);
+    res.status(500).json({ error: "Internal Server Error" });
   }
 };
 
 exports.putComplaintsByid = async (req, res) => {
-  const token = req.headers.authorization;
-  const decodedToken = jwtDecoder(token);
-  console.log(decodedToken);
-  const { user_id, type } = decodedToken.user;
-
   try {
+    const token = req.headers.authorization;
+    if (!token) {
+      return res.status(401).json({ error: "Authorization token required" });
+    }
+
+    const decodedToken = jwtDecoder(token);
+    const { user_id, type } = decodedToken.user;
+
     const { id } = req.params;
 
-    if (type === "warden") {
-      const result = await db.pool.query(
-        "UPDATE complaint SET is_completed = NOT is_completed, assigned_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *",
-        [id]
-      );
-      res.json(result.rows[0]);
-    } else {
-      res.status(404).json({ error: "Complaint not found" });
+    if (type !== "warden") {
+      return res.status(403).json({ error: "Only wardens can update complaints" });
     }
+
+    const result = await db.pool.query(
+      "UPDATE complaint SET is_completed = NOT is_completed, assigned_at = CURRENT_TIMESTAMP WHERE id = $1 RETURNING *",
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Complaint not found" });
+    }
+
+    res.json(result.rows[0]);
   } catch (err) {
-    console.log(err.message);
+    console.error(err.message);
     res.status(500).json({ error: "Internal Server Error" });
   }
 };
 
 exports.getAllComplaintsByUser = async (req, res) => {
-  const token = req.headers.authorization;
-  console.log(token);
-  const decodedToken = jwtDecoder(token);
-  console.log(decodedToken);
-
-  const { user_id, type } = decodedToken.user;
-
   try {
+    const token = req.headers.authorization;
+    if (!token) {
+      return res.status(401).json({ error: "Authorization token required" });
+    }
+
+    const decodedToken = jwtDecoder(token);
+    const { user_id, type } = decodedToken.user;
+
     if (type === "warden") {
       const allComplaints = await db.pool.query(
         "SELECT * FROM complaint ORDER BY created_at DESC"
@@ -138,9 +197,11 @@ exports.getAllComplaintsByUser = async (req, res) => {
 exports.getUserType = async (req, res) => {
   try {
     const token = req.headers.authorization;
-    console.log(token);
+    if (!token) {
+      return res.status(401).json({ error: "Authorization token required" });
+    }
+
     const decodedToken = jwtDecoder(token);
-    console.log(decodedToken);
     const { type } = decodedToken.user;
 
     res.json({ userType: type });
@@ -153,34 +214,37 @@ exports.getUserType = async (req, res) => {
 exports.getUserDetails = async (req, res) => {
   try {
     const token = req.headers.authorization;
-    console.log(token);
+    if (!token) {
+      return res.status(401).json({ error: "Authorization token required" });
+    }
+
     const decodedToken = jwtDecoder(token);
-    console.log(decodedToken);
     const { user_id, type } = decodedToken.user;
 
-    console.log("Decoded Token:", decodedToken);
-
-    console.log("User Type:", type);
-
-    console.log("User ID:", user_id);
-
-    if (type == "student") {
+    if (type === "student") {
       const studentDetails = await db.pool.query(
         `SELECT u.full_name, u.email, u.phone, s.usn, b.block_id, b.block_name, s.room
       FROM users u, student s, block b
       WHERE u.user_id = $1 AND u.user_id = s.student_id AND s.block_id = b.block_id`,
         [user_id]
       );
-      res.json(studentDetails.rows);
-    }
-    if (type == "warden") {
+      if (studentDetails.rows.length === 0) {
+        return res.status(404).json({ error: "Student details not found" });
+      }
+      res.json(studentDetails.rows[0]);
+    } else if (type === "warden") {
       const wardenDetails = await db.pool.query(
-        `select u.full_name,u.email,u.phone
-                                                  from users u 
-                                                  where user_id=$1 `,
+        `SELECT u.full_name, u.email, u.phone
+        FROM users u 
+        WHERE user_id = $1`,
         [user_id]
       );
-      res.json(wardenDetails.rows);
+      if (wardenDetails.rows.length === 0) {
+        return res.status(404).json({ error: "Warden details not found" });
+      }
+      res.json(wardenDetails.rows[0]);
+    } else {
+      res.status(403).json({ error: "Invalid user type" });
     }
   } catch (err) {
     console.error(err.message);
@@ -191,21 +255,30 @@ exports.getUserDetails = async (req, res) => {
 exports.deleteComplaints = async (req, res) => {
   try {
     const token = req.headers.authorization;
-    console.log(token);
+    if (!token) {
+      return res.status(401).json({ error: "Authorization token required" });
+    }
+
     const decodedToken = jwtDecoder(token);
-    console.log(decodedToken);
     const { type } = decodedToken.user;
     const { id } = req.params;
 
-    if (type == "warden") {
-      const deleteComplaint = await db.pool.query(
-        `delete from complaint where id = $1`,
-        [id]
-      );
-      res.json("complaint deleted");
+    if (type !== "warden") {
+      return res.status(403).json({ error: "Only wardens can delete complaints" });
     }
+
+    const result = await db.pool.query(
+      `DELETE FROM complaint WHERE id = $1 RETURNING *`,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Complaint not found" });
+    }
+
+    res.json({ message: "Complaint deleted successfully" });
   } catch (err) {
-    console.log(err.message);
+    console.error(err.message);
     res.status(500).json({ error: "Internal Server Error" });
   }
 };

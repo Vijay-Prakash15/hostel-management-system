@@ -2,6 +2,7 @@ import Navbar from "./Navbar";
 import { useState, useEffect } from "react";
 import { useAuth } from "../utils/Auth";
 import { Link } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 
 function AccountPage() {
   const { headers } = useAuth();
@@ -37,24 +38,33 @@ function AccountPage() {
     fetchUserType();
   }, []);
 
-  const getuserDetails = async (user_id) => {
+  const getuserDetails = async () => {
     try {
-      const response = await fetch(
-        `http://localhost:3000/userDetails/${user_id}`,
-        {
-          method: "GET",
-          headers: headers,
+      const response = await fetch(`http://localhost:3000/userDetails`, {
+        method: "GET",
+        headers: headers,
+      });
+      if (response.ok) {
+        const data = await response.json();
+        console.log(data);
+        setUserName(data.full_name);
+        setemail(data.email);
+        setphone(data.phone);
+        if (data.usn) {
+          setUsn(data.usn);
         }
-      );
-      const data = await response.json();
-      console.log(data);
-      setUserName(data[0].full_name);
-      setemail(data[0].email);
-      setphone(data[0].phone);
-      setUsn(data[0].usn);
-      setRoom(data[0].room);
-      setblockID(data[0].block_id);
-      setblockname(data[0].block_name);
+        if (data.room) {
+          setRoom(data.room);
+        }
+        if (data.block_id) {
+          setblockID(data.block_id);
+        }
+        if (data.block_name) {
+          setblockname(data.block_name);
+        }
+      } else {
+        console.error("Failed to fetch user details");
+      }
     } catch (err) {
       console.error(err.message);
     }
@@ -64,68 +74,106 @@ function AccountPage() {
     getuserDetails();
   }, []);
 
-  return (
-    <>
-      <Navbar />
-      <h2 className="mt-20 ml-5 mr-5 text-2xl font-semibold">Profile</h2>
+  const containerVariants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.4, ease: "easeOut", when: "beforeChildren", staggerChildren: 0.06 },
+    },
+  };
 
-      <ul className="mt-6 flex flex-col ml-5 mr-5 ">
-        <li className="lg:w-1/3  sm:w-full inline-flex items-center gap-x-2 py-3 px-4 text-sm border text-gray-800 -mt-px first:rounded-t-lg first:mt-0 last:rounded-b-lg">
-          <div className="flex items-center justify-between w-full">
-            <span>Name</span>
-            <span>{userName}</span>
-          </div>
-        </li>
-        <li className="lg:w-1/3  sm:w-full inline-flex items-center gap-x-2 py-3 px-4 text-sm border text-gray-800 -mt-px first:rounded-t-lg first:mt-0 last:rounded-b-lg">
-          <div className="flex items-center justify-between w-full">
-            <span>Email</span>
-            <span>{useremail}</span>
-          </div>
-        </li>
-        <li className="lg:w-1/3  sm:w-full inline-flex items-center gap-x-2 py-3 px-4 text-sm border text-gray-800 -mt-px first:rounded-t-lg first:mt-0 last:rounded-b-lg">
-          <div className="flex items-center justify-between w-full">
-            <span>Phone</span>
-            <span>{userphone}</span>
-          </div>
-        </li>
-        {userType !== "warden" && (
-          <>
-            <li className="lg:w-1/3  sm:w-full inline-flex items-center gap-x-2 py-3 px-4 text-sm border text-gray-800 -mt-px first:rounded-t-lg first:mt-0 last:rounded-b-lg">
-              <div className="flex items-center justify-between w-full">
-                <span>USN</span>
-                <span>{userUsn}</span>
-              </div>
-            </li>
-            <li className="lg:w-1/3  sm:w-full inline-flex items-center gap-x-2 py-3 px-4 text-sm border text-gray-800 -mt-px first:rounded-t-lg first:mt-0 last:rounded-b-lg">
-              <div className="flex items-center justify-between w-full">
-                <span>Block ID</span>
-                <span>{userblockID}</span>
-              </div>
-            </li>
-            <li className="lg:w-1/3  sm:w-full inline-flex items-center gap-x-2 py-3 px-4 text-sm border text-gray-800 -mt-px first:rounded-t-lg first:mt-0 last:rounded-b-lg">
-              <div className="flex items-center justify-between w-full">
-                <span>Block Name</span>
-                <span>{userblockname}</span>
-              </div>
-            </li>
-            <li className="lg:w-1/3 sm:w-full inline-flex items-center gap-x-2 py-3 px-4 text-sm border text-gray-800 -mt-px first:rounded-t-lg first:mt-0 last:rounded-b-lg">
-              <div className="flex items-center justify-between w-full">
-                <span>Room</span>
-                <span>{userRoom}</span>
-              </div>
-            </li>
-          </>
-        )}
-      </ul>
-      <button class="mt-5 ml-5 relative inline-flex items-center justify-center p-0.5 mb-2 me-2 overflow-hidden text-sm font-medium text-gray-900 rounded-lg group bg-gradient-to-br from-cyan-500 to-blue-500 group-hover:from-cyan-500 group-hover:to-blue-500 hover:text-white dark:text-white focus:ring-4 focus:outline-none focus:ring-cyan-200 dark:focus:ring-cyan-800">
-        <Link
-          class=" relative px-5 py-2.5 transition-all ease-in duration-75 bg-white dark:bg-blue-500 rounded-md group-hover:bg-opacity-0"
-          to="/"
+  const itemVariants = {
+    hidden: { opacity: 0, y: 8 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.25 } },
+    hover: { y: -2, scale: 1.01, transition: { duration: 0.15 } },
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-gray-950 via-gray-900 to-gray-950 text-gray-100">
+      <Navbar />
+
+      <main className="max-w-3xl mx-auto px-4 pt-24 pb-12">
+        <motion.header
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="mb-6"
         >
-          Back
-        </Link>
-      </button>
-    </>
+          <h2 className="text-3xl font-semibold tracking-tight">
+            <span className="bg-gradient-to-r from-cyan-400 via-sky-400 to-blue-500 bg-clip-text text-transparent">
+              Profile
+            </span>
+          </h2>
+          <p className="mt-1 text-sm text-gray-400">Your account details and hostel information</p>
+        </motion.header>
+
+        <motion.section
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="bg-gray-900/70 backdrop-blur rounded-2xl border border-white/10 shadow-2xl"
+        >
+          <ul className="divide-y divide-white/10">
+            <AnimatePresence>
+              <motion.li
+                variants={itemVariants}
+                whileHover="hover"
+                className="px-5 py-4 grid grid-cols-2 items-center"
+              >
+                <span className="text-gray-400">Name</span>
+                <span className="text-right font-medium text-gray-100">{userName}</span>
+              </motion.li>
+
+              <motion.li variants={itemVariants} whileHover="hover" className="px-5 py-4 grid grid-cols-2 items-center">
+                <span className="text-gray-400">Email</span>
+                <span className="text-right font-medium text-gray-100 break-all">{useremail}</span>
+              </motion.li>
+
+              <motion.li variants={itemVariants} whileHover="hover" className="px-5 py-4 grid grid-cols-2 items-center">
+                <span className="text-gray-400">Phone</span>
+                <span className="text-right font-medium text-gray-100">{userphone}</span>
+              </motion.li>
+
+              {userType !== "warden" && (
+                <>
+                  <motion.li variants={itemVariants} whileHover="hover" className="px-5 py-4 grid grid-cols-2 items-center">
+                    <span className="text-gray-400">USN</span>
+                    <span className="text-right font-medium text-gray-100">{userUsn}</span>
+                  </motion.li>
+                  <motion.li variants={itemVariants} whileHover="hover" className="px-5 py-4 grid grid-cols-2 items-center">
+                    <span className="text-gray-400">Block ID</span>
+                    <span className="text-right font-medium text-gray-100">{userblockID}</span>
+                  </motion.li>
+                  <motion.li variants={itemVariants} whileHover="hover" className="px-5 py-4 grid grid-cols-2 items-center">
+                    <span className="text-gray-400">Block Name</span>
+                    <span className="text-right font-medium text-gray-100">{userblockname}</span>
+                  </motion.li>
+                  <motion.li variants={itemVariants} whileHover="hover" className="px-5 py-4 grid grid-cols-2 items-center">
+                    <span className="text-gray-400">Room</span>
+                    <span className="text-right font-medium text-gray-100">{userRoom}</span>
+                  </motion.li>
+                </>
+              )}
+            </AnimatePresence>
+          </ul>
+        </motion.section>
+
+        <div className="mt-6">
+          <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
+            <Link
+              to="/"
+              className="relative inline-flex items-center justify-center p-0.5 overflow-hidden text-sm font-medium rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-400/40"
+            >
+              <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600 opacity-90" />
+              <span className="relative px-5 py-2.5 rounded-[10px] bg-gray-950/80 backdrop-blur border border-white/10 text-gray-100">
+                Back
+              </span>
+            </Link>
+          </motion.div>
+        </div>
+      </main>
+    </div>
   );
 }
 
